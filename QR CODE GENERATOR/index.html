@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="easy-qrcode.js"></script>
+    <title>QR Code Generator</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 16px;
+            background: #f5f5f5;
+            font-family: Verdana, Tahoma, Arial;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .container {
+            position: relative;
+            width: 70%;
+            left: 15%;
+            top: 15px;
+            box-shadow: 0 0 5px 8px #ddd;
+            padding: 10px 15px;
+            border-radius: 10px;
+            background: #eee;
+            margin-bottom: 70px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80px;
+        }
+
+        #qrcode img { max-width: 256px; }
+
+        .flex { display: flex; }
+        .mt-10 { margin-top: 10px; }
+        .my-10 { margin-top: 10px; margin-bottom: 10px; }
+        .italic { font-style: italic; }
+        .hidden { display: none; }
+
+        /* Header */
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header-row h1 { margin: 10px 0; }
+
+        #dark-mode-btn {
+            background: #333;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 7px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        /* Inputs */
+        label { font-weight: bold; }
+
+        input[type='number'] { width: 110px; text-align: center; }
+        input[type='checkbox'] { width: 20px; height: 20px; }
+
+        #qrcodeText {
+            width: 100%;
+            height: 60px;
+            min-height: 40px;
+            resize: vertical;
+            margin-top: 5px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .full-input {
+            width: 100%;
+            height: 34px;
+            margin-top: 5px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .full-select {
+            width: 100%;
+            height: 36px;
+            margin-top: 5px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .tab-textarea {
+            width: 100%;
+            height: 80px;
+            margin-top: 5px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        select {
+            padding: 5px;
+            font-size: 14px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+
+        /* Character counter */
+        .char-counter {
+            text-align: right;
+            font-size: 12px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        /* Info banner */
+        .info {
+            background: #e99d04;
+            color: #fff;
+            font-style: italic;
+            padding: 6px 8px;
+            border-radius: 3px;
+            margin-top: 8px;
+            display: block;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 7px 16px;
+            background: #059505;
+            color: #fff;
+            outline: none;
+            border: none;
+            box-shadow: 0 0 2px 3px #068506;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: filter 0.15s;
+        }
+        .btn:hover { filter: brightness(1.12); }
+
+        #generate-btn {
+            width: 100%;
+            font-size: 18px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        #download-btn { background: #0084ff; box-shadow: 0 0 2px 3px #0274df; }
+        #copy-btn     { background: #6f42c1; box-shadow: 0 0 2px 3px #5a32a3; }
+        #share-btn    { background: #fd7e14; box-shadow: 0 0 2px 3px #e8690b; }
+        #print-btn    { background: #20c997; box-shadow: 0 0 2px 3px #17a97e; }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .action-buttons .btn { flex: 1; min-width: 70px; }
+
+        /* Format row */
+        .format-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Tabs */
+        .tab-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 8px 14px;
+            background: #ddd;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .tab.active { background: #059505; color: #fff; }
+        .tab:hover  { background: #ccc; }
+        .tab.active:hover { background: #048004; }
+
+        /* Live preview row */
+        .live-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 8px 10px;
+            background: #d4edda;
+            border-radius: 5px;
+        }
+        .live-preview-row label { margin: 0; font-size: 14px; }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px 10px;
+            background: #008080;
+            color: #fff;
+        }
+        footer a { color: #1fb1f4; text-decoration: none; }
+
+        /* ── Dark mode ─────────────────────────────────────────────── */
+        body.dark { background: #121212; color: #e0e0e0; }
+
+        body.dark .container {
+            background: #1e1e1e;
+            box-shadow: 0 0 5px 8px #333;
+        }
+
+        body.dark input[type='text'],
+        body.dark input[type='email'],
+        body.dark input[type='tel'],
+        body.dark input[type='url'],
+        body.dark input[type='number'],
+        body.dark textarea,
+        body.dark select {
+            background: #2c2c2c;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+
+        body.dark .info    { background: #9a6f00; }
+        body.dark .tab     { background: #2c2c2c; color: #e0e0e0; }
+        body.dark .tab:hover { background: #3c3c3c; }
+        body.dark .tab.active { background: #059505; color: #fff; }
+        body.dark #dark-mode-btn { background: #f0c040; color: #333; }
+        body.dark .live-preview-row { background: #1a3a25; }
+        body.dark .char-counter { color: #aaa; }
+
+        /* ── Responsive ────────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .container { width: 95%; left: 2.5%; }
+        }
+        @media (max-width: 480px) {
+            .tab { padding: 6px 10px; font-size: 12px; }
+            .action-buttons .btn { font-size: 13px; }
+        }
+    </style>
+</head>
+
+<body>
+    <section class="container">
+        <header>
+            <div class="header-row">
+                <h1>QR Code Generator</h1>
+                <button id="dark-mode-btn" title="Toggle dark/light mode">🌙 Dark Mode</button>
+            </div>
+        </header>
+
+        <div>
+            <!-- QR preview -->
+            <div id="qrcode">
+                <img src="rahul.png" alt="QR Code placeholder">
+            </div>
+
+            <!-- Download / action bar (hidden until QR is generated) -->
+            <div id="download-section" class="hidden mt-10">
+                <div class="italic">✅ Your QR Code is ready!</div>
+                <div class="format-row">
+                    <label for="downloadFormat">Format:</label>
+                    <select id="downloadFormat">
+                        <option value="image/png">PNG</option>
+                        <option value="image/jpeg">JPEG</option>
+                        <option value="image/webp">WebP</option>
+                    </select>
+                </div>
+                <div class="action-buttons">
+                    <button id="download-btn" class="btn">⬇️ Download</button>
+                    <button id="copy-btn"     class="btn">📋 Copy</button>
+                    <button id="share-btn"    class="btn">↗️ Share</button>
+                    <button id="print-btn"    class="btn">🖨️ Print</button>
+                </div>
+            </div>
+
+            <section>
+                <h2>Customize Your QR Code</h2>
+                <form action="#" id="qrcode-settings">
+
+                    <!-- ── Tab buttons ─────────────────────────────── -->
+                    <div class="tab-container">
+                        <button type="button" class="tab active" data-tab="text">📝 Text / URL</button>
+                        <button type="button" class="tab"        data-tab="wifi">📶 WiFi</button>
+                        <button type="button" class="tab"        data-tab="vcard">👤 vCard</button>
+                        <button type="button" class="tab"        data-tab="email">✉️ Email</button>
+                        <button type="button" class="tab"        data-tab="sms">💬 SMS</button>
+                    </div>
+
+                    <!-- ── Text / URL tab ──────────────────────────── -->
+                    <div id="text-tab-content">
+                        <label for="qrcodeText">Enter Your Text / URL</label>
+                        <textarea id="qrcodeText" name="text" placeholder="Type text or paste a URL…">https://example.com</textarea>
+                        <div class="char-counter"><span id="charCount">19</span> characters</div>
+                    </div>
+
+                    <!-- ── WiFi tab ────────────────────────────────── -->
+                    <div id="wifi-tab-content" class="hidden">
+                        <div>
+                            <label for="wifiSSID">Network Name (SSID)</label>
+                            <input type="text" id="wifiSSID" name="wifiSSID"
+                                   placeholder="My WiFi Network" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="wifiPassword">Password</label>
+                            <input type="text" id="wifiPassword" name="wifiPassword"
+                                   placeholder="password123" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="wifiEncryption">Security Type</label>
+                            <select id="wifiEncryption" name="wifiEncryption" class="full-select">
+                                <option value="WPA">WPA / WPA2</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">None (Open Network)</option>
+                            </select>
+                        </div>
+                        <div class="flex mt-10" style="align-items:center;gap:10px;">
+                            <label for="wifiHidden">Hidden Network:</label>
+                            <input type="checkbox" id="wifiHidden" name="wifiHidden">
+                        </div>
+                    </div>
+
+                    <!-- ── vCard tab ───────────────────────────────── -->
+                    <div id="vcard-tab-content" class="hidden">
+                        <div>
+                            <label for="vcardName">Full Name</label>
+                            <input type="text" id="vcardName" name="vcardName"
+                                   placeholder="John Doe" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardPhone">Phone</label>
+                            <input type="tel" id="vcardPhone" name="vcardPhone"
+                                   placeholder="+1 234 567 8900" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardEmail">Email</label>
+                            <input type="email" id="vcardEmail" name="vcardEmail"
+                                   placeholder="john@example.com" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardOrg">Organization</label>
+                            <input type="text" id="vcardOrg" name="vcardOrg"
+                                   placeholder="Company Name" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardTitle">Job Title</label>
+                            <input type="text" id="vcardTitle" name="vcardTitle"
+                                   placeholder="Software Engineer" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardUrl">Website</label>
+                            <input type="url" id="vcardUrl" name="vcardUrl"
+                                   placeholder="https://example.com" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="vcardAddress">Address</label>
+                            <input type="text" id="vcardAddress" name="vcardAddress"
+                                   placeholder="123 Main St, City, State 12345" class="full-input">
+                        </div>
+                    </div>
+
+                    <!-- ── Email tab ───────────────────────────────── -->
+                    <div id="email-tab-content" class="hidden">
+                        <div>
+                            <label for="emailTo">To (Email Address)</label>
+                            <input type="email" id="emailTo" name="emailTo"
+                                   placeholder="recipient@example.com" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="emailSubject">Subject</label>
+                            <input type="text" id="emailSubject" name="emailSubject"
+                                   placeholder="Hello!" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="emailBody">Message</label>
+                            <textarea id="emailBody" name="emailBody" class="tab-textarea"
+                                      placeholder="Your message here…"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- ── SMS tab ─────────────────────────────────── -->
+                    <div id="sms-tab-content" class="hidden">
+                        <div>
+                            <label for="smsNumber">Phone Number</label>
+                            <input type="tel" id="smsNumber" name="smsNumber"
+                                   placeholder="+1 234 567 8900" class="full-input">
+                        </div>
+                        <div class="mt-10">
+                            <label for="smsMessage">Message (optional)</label>
+                            <textarea id="smsMessage" name="smsMessage" class="tab-textarea"
+                                      placeholder="Your SMS message…"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- ── Shared settings ─────────────────────────── -->
+                    <div class="mt-10">
+                        <label for="errorCorrectionLevel">Error Correction Level</label>
+                        <select id="errorCorrectionLevel" name="errorCorrectionLevel" class="full-select">
+                            <option value="L">L — Low (7% recovery)</option>
+                            <option value="M" selected>M — Medium (15% recovery)</option>
+                            <option value="Q">Q — Quartile (25% recovery)</option>
+                            <option value="H">H — High (30% recovery)</option>
+                        </select>
+                    </div>
+
+                    <span class="info">
+                        Higher error correction lets the QR code be scanned even if partially damaged or obscured.
+                    </span>
+
+                    <div class="mt-10">
+                        <label for="bgColor">Background Color</label>
+                        <input type="color" id="bgColor" name="bgColor" value="#ffffff">
+                    </div>
+
+                    <div class="mt-10">
+                        <label for="txtColor">Foreground Color</label>
+                        <input type="color" id="txtColor" name="txtColor" value="#000000">
+                    </div>
+
+                    <div class="mt-10">
+                        <label for="qrcodeWidth">QR Code Size (px)</label>
+                        <input type="number" id="qrcodeWidth" name="qrcodeWidth"
+                               value="256" min="100" max="1000" step="10">
+                    </div>
+
+                    <div class="mt-10">
+                        <label for="customLogo">Your Logo (optional)</label>
+                        <input type="file" id="customLogo" name="customLogo" accept="image/*">
+                    </div>
+
+                    <div class="mt-10">
+                        <label for="logoWidth">Logo Size (px)</label>
+                        <input type="number" id="logoWidth" name="logoWidth"
+                               value="70" min="10" max="500" step="5">
+                    </div>
+
+                    <div class="flex mt-10" style="align-items:center;gap:10px;">
+                        <label for="isTransparent">Transparent Logo Background:</label>
+                        <input type="checkbox" id="isTransparent" name="isTransparent" checked>
+                    </div>
+
+                    <span class="info">If checked, the logo background color below has no effect.</span>
+
+                    <div class="mt-10">
+                        <label for="logoBg">Logo Background Color</label>
+                        <input type="color" id="logoBg" name="logoBg" value="#ffffff">
+                    </div>
+
+                    <!-- Live preview toggle -->
+                    <div class="live-preview-row">
+                        <input type="checkbox" id="livePreview" name="livePreview"
+                               style="width:20px;height:20px;">
+                        <label for="livePreview">⚡ Live Preview — auto-generate as you type</label>
+                    </div>
+
+                    <div class="mt-10">
+                        <button id="generate-btn" type="submit" class="btn">⚙️ Generate QR Code</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </section>
+
+    <footer>
+        <div class="my-10">
+            Generate QR codes for Text, URLs, WiFi, Contacts, Email &amp; SMS.
+        </div>
+        <div>
+            &copy; Created by <a href="#">Rahul Kumar</a> | 2025
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
